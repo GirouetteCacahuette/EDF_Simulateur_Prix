@@ -1,0 +1,14 @@
+services:
+  comparateur:
+    build:
+      context: .
+    image: comparateur-electricite:latest
+    container_name: comparateur-electricite
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true

@@ -1,0 +1,12 @@
+# Liste blanche : seuls les fichiers servis par le site entrent dans l'image.
+*
+!index.html
+!mentions-legales.html
+!style.css
+!robots.txt
+!sitemap.xml
+!img/
+!scripts/
+!tarifs/
+!components/
+!docker/nginx.conf

@@ -21,6 +21,53 @@ Vous pouvez accéder à l'outil depuis cette url : [https://comparateur-abonneme
 3. Lancez un petit serveur web local dans le répertoire dézippé (l'application utilise des modules JavaScript, que les navigateurs refusent de charger en ouvrant directement le fichier). Par exemple, si Python est installé : `python -m http.server 8000`
 4. Ouvrez [http://localhost:8000](http://localhost:8000) dans votre navigateur. Vos données restent sur votre machine.
 
+### Héberger avec Docker / Portainer
+Le dépôt fournit un `Dockerfile` et un `docker-compose.yml` : le site statique est servi par nginx (image `nginx-unprivileged`, utilisateur non root, système de fichiers en lecture seule) sur le port **8080** du conteneur. Seuls les fichiers du site entrent dans l'image (`tests/`, `import/` et `Sample/` en sont exclus). Le traitement de vos fichiers Linky reste fait dans le navigateur : le conteneur ne reçoit aucune donnée de consommation.
+
+#### Avec Docker Compose
+```bash
+git clone https://github.com/JC144/EDF_Simulateur_Prix.git
+cd EDF_Simulateur_Prix
+docker compose up -d --build
+```
+Le comparateur est alors disponible sur [http://localhost:8080](http://localhost:8080). Pour changer le port exposé sur l'hôte : `PORT=9000 docker compose up -d --build`.
+
+Mise à jour (nouveaux tarifs) : `git pull && docker compose up -d --build`.
+
+#### Avec Portainer (stack depuis le dépôt Git)
+1. Dans Portainer : **Stacks** → **Add stack**.
+2. Donnez un nom à la stack (ex. `comparateur-electricite`) et choisissez la méthode **Repository**.
+3. Renseignez :
+   * **Repository URL** : `https://github.com/JC144/EDF_Simulateur_Prix` (ou l'URL de votre fork)
+   * **Repository reference** : `refs/heads/main`
+   * **Compose path** : `docker-compose.yml`
+4. Optionnel, dans **Environment variables** : ajoutez `PORT` avec le port de l'hôte souhaité (par défaut `8080`).
+5. Optionnel : activez **GitOps updates** (polling) pour que Portainer reconstruise la stack à chaque mise à jour des tarifs sur la branche.
+6. Cliquez sur **Deploy the stack**. Portainer clone le dépôt, construit l'image puis démarre le conteneur.
+
+#### Avec Portainer (éditeur web)
+Si vous préférez coller le fichier directement dans l'éditeur web de Portainer, utilisez le dépôt Git comme contexte de build :
+```yaml
+services:
+  comparateur:
+    build:
+      context: https://github.com/JC144/EDF_Simulateur_Prix.git#main
+    image: comparateur-electricite:latest
+    container_name: comparateur-electricite
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+```
+Pour récupérer une version plus récente, redéployez la stack en cochant **Re-pull image and redeploy** (ou équivalent selon votre version de Portainer).
+
+#### Derrière un reverse proxy
+Le conteneur répond en HTTP simple sur le port 8080 ; confiez le HTTPS à votre reverse proxy habituel (Traefik, Nginx Proxy Manager, Caddy…). Un point de contrôle `/healthz` est exposé et utilisé par le `HEALTHCHECK` de l'image (statut *healthy* visible dans Portainer).
+
 ### Utiliser ce comparateur
 1. Cliquez sur parcourir et sélectionnez votre fichier
   * Pour EDF : "mes-puissances-atteintes-30min-XXXXX-YYYYY.csv" **(Ne modifiez pas le nom du fichier!)**
